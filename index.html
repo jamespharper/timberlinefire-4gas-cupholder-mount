@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Timberline Fire — RKI GX-3R Cup Holder Mount CAD & STL</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b1120;
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      cursor: grab;
+    }
+
+    #viewport:active {
+      cursor: grabbing;
+    }
+
+    .panel-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .panel-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+
+    input[type='range'] {
+      accent-color: #38bdf8;
+    }
+  </style>
+
+  <!-- Three.js ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased">
+  <!-- Full-Viewport 3D CAD Canvas -->
+  <div id="viewport" aria-label="Interactive 3D CAD Preview"></div>
+
+  <!-- Top-Right View & Export Toolbar -->
+  <div class="fixed top-3 right-3 z-20 flex flex-wrap items-center justify-end gap-2">
+    <button
+      id="toggleMeterBtn"
+      type="button"
+      class="rounded-xl bg-slate-900/95 hover:bg-slate-800 text-slate-100 border border-slate-600 px-3 py-2 text-xs font-semibold backdrop-blur-md shadow-xl transition cursor-pointer"
+    >
+      Hide GX-3R Preview
+    </button>
+    <button
+      id="resetCamBtn"
+      type="button"
+      class="rounded-xl bg-slate-900/95 hover:bg-slate-800 text-slate-100 border border-slate-600 px-3 py-2 text-xs font-semibold backdrop-blur-md shadow-xl transition cursor-pointer"
+    >
+      Reset View
+    </button>
+    <button
+      id="exportScadBtn"
+      type="button"
+      class="rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-500 px-3 py-2 text-xs font-semibold backdrop-blur-md shadow-xl transition cursor-pointer"
+    >
+      Download .SCAD
+    </button>
+    <button
+      id="exportStlBtn"
+      type="button"
+      class="rounded-xl bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-slate-950 font-bold px-4 py-2 text-xs shadow-xl transition cursor-pointer"
+    >
+      Download .STL (3D Print)
+    </button>
+  </div>
+
+  <!-- Left Parametric CAD Controls Panel -->
+  <aside
+    class="fixed top-16 sm:top-3 left-3 z-20 w-[calc(100vw-1.5rem)] sm:w-[370px] max-h-[calc(100vh-5rem)] sm:max-h-[calc(100vh-1.5rem)] flex flex-col rounded-2xl bg-slate-950/92 backdrop-blur-xl border border-slate-700 shadow-2xl overflow-hidden"
+  >
+    <!-- Header -->
+    <div class="px-4 py-3.5 bg-slate-900 border-b border-slate-700/80 flex items-center justify-between gap-2">
+      <div>
+        <div class="text-[10px] font-bold uppercase tracking-widest text-amber-400">
+          Timberline Fire &bull; 3D CAD
+        </div>
+        <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">
+          RKI GX-3R Cup Holder Mount
+        </h1>
+      </div>
+      <button
+        id="togglePanelBtn"
+        type="button"
+        class="rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 px-2.5 py-1 text-xs font-semibold border border-slate-600 transition cursor-pointer shrink-0"
+      >
+        Hide
+      </button>
+    </div>
+
+    <div id="panelBody" class="panel-scroll overflow-y-auto p-4 space-y-4">
+      <!-- Status Toast -->
+      <div
+        id="statusToast"
+        class="hidden rounded-xl bg-cyan-950 border border-cyan-400/60 border-l-4 border-l-cyan-400 px-3 py-2 text-xs text-cyan-100"
+      ></div>
+
+      <!-- Meter Preset -->
+      <div class="space-y-1.5">
+        <label for="meterPreset" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+          Gas Meter Configuration
+        </label>
+        <select
+          id="meterPreset"
+          class="w-full rounded-xl bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-medium text-white focus:outline-none focus:ring-2 focus:ring-sky-400 cursor-pointer"
+        >
+          <option value="gx3r_boot" selected>RKI GX-3R w/ Rubber Boot (61 &times; 67 &times; 27 mm)</option>
+          <option value="gx3r_bare">RKI GX-3R Bare / No Boot (58 &times; 65 &times; 26 mm)</option>
+          <option value="gx3r_pro">RKI GX-3R Pro w/ Boot (73 &times; 65 &times; 26 mm)</option>
+        </select>
+      </div>
+
+      <!-- Cup Holder Base Dimensions -->
+      <div class="rounded-xl bg-slate-900/90 border border-slate-700/80 p-3 space-y-3">
+        <div class="text-xs font-bold uppercase tracking-wider text-sky-300">
+          Cup Holder Base (Tapered Plug)
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Bottom Diameter</span>
+            <span id="valBaseBot" class="font-mono font-semibold text-white">68.0 mm</span>
+          </div>
+          <input id="baseBotDia" type="range" min="58" max="82" step="0.5" value="68" class="w-full" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Top Diameter</span>
+            <span id="valBaseTop" class="font-mono font-semibold text-white">76.0 mm</span>
+          </div>
+          <input id="baseTopDia" type="range" min="64" max="88" step="0.5" value="76" class="w-full" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Insert Depth</span>
+            <span id="valBaseH" class="font-mono font-semibold text-white">62.0 mm</span>
+          </div>
+          <input id="baseHeight" type="range" min="40" max="85" step="1" value="62" class="w-full" />
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer pt-0.5">
+          <input id="antiRattleRibs" type="checkbox" checked class="rounded accent-sky-400 w-4 h-4" />
+          <span>Add 6 anti-rattle friction ribs (for rough dirt roads)</span>
+        </label>
+      </div>
+
+      <!-- Cradle & Ergonomics -->
+      <div class="rounded-xl bg-slate-900/90 border border-slate-700/80 p-3 space-y-3">
+        <div class="text-xs font-bold uppercase tracking-wider text-amber-300">
+          GX-3R Cradle &amp; Viewing Angle
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Viewing Tilt Angle</span>
+            <span id="valTilt" class="font-mono font-semibold text-white">12&deg;</span>
+          </div>
+          <input id="tiltAngle" type="range" min="0" max="20" step="1" value="12" class="w-full" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Fit Clearance (per axis)</span>
+            <span id="valClearance" class="font-mono font-semibold text-white">1.2 mm</span>
+          </div>
+          <input id="clearance" type="range" min="0.4" max="3.0" step="0.2" value="1.2" class="w-full" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Wall Thickness</span>
+            <span id="valWall" class="font-mono font-semibold text-white">3.6 mm</span>
+          </div>
+          <input id="wallThick" type="range" min="2.4" max="5.0" step="0.2" value="3.6" class="w-full" />
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer pt-0.5">
+          <input id="clipSlot" type="checkbox" checked class="rounded accent-sky-400 w-4 h-4" />
+          <span>Rear alligator-clip relief slot (28 mm wide)</span>
+        </label>
+      </div>
+
+      <!-- Drop-In Charging Cable Dock -->
+      <div class="rounded-xl bg-slate-900/90 border border-slate-700/80 p-3 space-y-3">
+        <div class="text-xs font-bold uppercase tracking-wider text-emerald-300">
+          Drop-In Charging Cable Dock
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+          <input id="chargeDock" type="checkbox" checked class="rounded accent-sky-400 w-4 h-4" />
+          <span>Floor charger socket &amp; rear cable exit channel</span>
+        </label>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Connector Socket Width</span>
+            <span id="valSockW" class="font-mono font-semibold text-white">18.0 mm</span>
+          </div>
+          <input id="chargeSocketW" type="range" min="10" max="34" step="0.5" value="18" class="w-full" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Connector Socket Depth</span>
+            <span id="valSockD" class="font-mono font-semibold text-white">10.0 mm</span>
+          </div>
+          <input id="chargeSocketD" type="range" min="6" max="18" step="0.5" value="10" class="w-full" />
+        </div>
+
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Seat your GX-3R charging plug flush in the floor socket (friction-fit or dab of epoxy) and route the cord out the rear channel above the cup holder rim.
+        </p>
+      </div>
+
+      <!-- Raised Timberline Fire Embossed Badge -->
+      <div class="rounded-xl bg-slate-900/90 border border-slate-700/80 p-3 space-y-3">
+        <div class="text-xs font-bold uppercase tracking-wider text-amber-300">
+          Timberline Fire Raised Badge
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+          <input id="showBadge" type="checkbox" checked class="rounded accent-sky-400 w-4 h-4" />
+          <span>Embossed &ldquo;TIMBERLINE FIRE&rdquo; front badge</span>
+        </label>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Letter Relief Height (for painting)</span>
+            <span id="valBadgeRelief" class="font-mono font-semibold text-white">1.6 mm</span>
+          </div>
+          <input id="badgeRelief" type="range" min="0.8" max="2.6" step="0.2" value="1.6" class="w-full" />
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+          <input id="paintPreview" type="checkbox" checked class="rounded accent-sky-400 w-4 h-4" />
+          <span>Preview painted letters (visual only)</span>
+        </label>
+      </div>
+
+      <!-- Live Print Metrics -->
+      <div class="rounded-xl bg-slate-900 border border-slate-700 p-3 space-y-1.5 text-xs">
+        <div class="font-bold uppercase tracking-wider text-slate-300 text-[11px]">
+          3D Print Summary (Support-Free)
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Bounding Box (X &times; Y &times; Z):</span>
+          <span id="statBbox" class="font-mono text-white">--</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">STL Triangles:</span>
+          <span id="statTris" class="font-mono text-white">--</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Recommended Filament:</span>
+          <span class="font-mono text-amber-300">PETG / ASA / ABS</span>
+        </div>
+        <div class="text-[11px] text-slate-400 pt-1 leading-relaxed">
+          Use <strong class="text-slate-200">PETG, ASA, or ABS</strong> (not PLA) so the mount won&rsquo;t warp in a hot cab during summer. Print flat on base with 4 perimeters &amp; 20% gyroid infill.
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom-Right Controls Hint -->
+  <div class="fixed bottom-3 right-3 z-20 rounded-xl bg-slate-950/85 border border-slate-700/80 px-3 py-1.5 text-[11px] text-slate-300 backdrop-blur-md pointer-events-none">
+    Left-drag: Rotate &bull; Right-drag: Pan &bull; Scroll: Zoom
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // -------------------------------------------------------------------------
+    // 1. Preset Dimensions (mm) for RKI Instruments GX-3R Series
+    // -------------------------------------------------------------------------
+    const METER_PRESETS = {
+      gx3r_boot: { name: 'RKI GX-3R w/ Boot', w: 61.0, h: 67.0, d: 27.0 },
+      gx3r_bare: { name: 'RKI GX-3R Bare', w: 58.0, h: 65.0, d: 26.0 },
+      gx3r_pro: { name: 'RKI GX-3R Pro', w: 73.0, h: 65.0, d: 26.0 },
+    };
+
+    const state = {
+      preset: 'gx3r_boot',
+      baseBotDia: 68.0,
+      baseTopDia: 76.0,
+      baseHeight: 62.0,
+      antiRattleRibs: true,
+      tiltAngle: 12,
+      clearance: 1.2,
+      wallThick: 3.6,
+      clipSlot: true,
+      chargeDock: true,
+      chargeSocketW: 18.0,
+      chargeSocketD: 10.0,
+      showBadge: true,
+      badgeRelief: 1.6,
+      paintPreview: true,
+      showMeter: true,
+    };
+
+    // -------------------------------------------------------------------------
+    // 2. Three.js Scene, Lighting, Grid & Camera Setup
+    // -------------------------------------------------------------------------
+    const container = document.getElementById('viewport');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1120);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 1, 2000);
+    camera.position.set(145, 135, 175);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.target.set(0, 62, 0);
+
+    // Studio Lighting
+    const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.75);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    keyLight.position.set(140, 220, 140);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0x7dd3fc, 0.55);
+    fillLight.position.set(-150, 90, -110);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xfbbf24, 0.35);
+    rimLight.position.set(0, 80, -180);
+    scene.add(rimLight);
+
+    // Build Plate Grid (10 mm squares, 220 mm bed)
+    const gridHelper = new THREE.GridHelper(220, 22, 0x334155, 0x1e293b);
+    gridHelper.position.y = 0;
+    scene.add(gridHelper);
+
+    // Materials
+    const printMaterial = new THREE.MeshStandardMaterial({
+      color: 0xdc2626, // Timberline Fire Apparatus Red
+      roughness: 0.42,
+      metalness: 0.08,
+    });
+
+    const badgePaintMaterial = new THREE.MeshStandardMaterial({
+      color: 0xfef3c7, // Paint-pen preview (warm gold/white contrast)
+      roughness: 0.32,
+      metalness: 0.25,
+    });
+
+    const ghostCableMat = new THREE.MeshStandardMaterial({
+      color: 0x10b981,
+      emissive: 0x059669,
+      emissiveIntensity: 0.35,
+      transparent: true,
+      opacity: 0.8,
+    });
+
+    const ghostBodyMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.5,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.55,
+    });
+
+    const ghostScreenMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.35,
+      transparent: true,
+      opacity: 0.75,
+    });
+
+    const ghostAccentMat = new THREE.MeshStandardMaterial({
+      color: 0xfbbf24,
+      roughness: 0.4,
+      transparent: true,
+      opacity: 0.75,
+    });
+
+    const ghostClipMat = new THREE.MeshStandardMaterial({
+      color: 0x94a3b8,
+      metalness: 0.6,
+      roughness: 0.3,
+      transparent: true,
+      opacity: 0.7,
+    });
+
+    // Root groups
+    let mountGroup = new THREE.Group();
+    let ghostGroup = new THREE.Group();
+    scene.add(mountGroup);
+    scene.add(ghostGroup);
+
+    // Helper: create a solid box mesh tagged for STL export
+    function createSolidBox(w, h, d, x, y, z, material = printMaterial) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.userData.exportToSTL = true;
+      return mesh;
+    }
+
+    // Vector stroke font for crisp, support-free 3D raised lettering (normalized 0..1)
+    const VECTOR_FONT = {
+      T: [[0, 1, 1, 1], [0.5, 0, 0.5, 1]],
+      I: [[0.18, 1, 0.82, 1], [0.5, 0, 0.5, 1], [0.18, 0, 0.82, 0]],
+      M: [[0, 0, 0, 1], [0, 1, 0.5, 0.35], [0.5, 0.35, 1, 1], [1, 1, 1, 0]],
+      B: [
+        [0, 0, 0, 1],
+        [0, 1, 0.72, 1],
+        [0.72, 1, 0.92, 0.84],
+        [0.92, 0.84, 0.92, 0.66],
+        [0.92, 0.66, 0.72, 0.52],
+        [0, 0.52, 0.75, 0.52],
+        [0.75, 0.52, 0.96, 0.36],
+        [0.96, 0.36, 0.96, 0.16],
+        [0.96, 0.16, 0.75, 0],
+        [0.75, 0, 0, 0],
+      ],
+      E: [[0, 0, 0, 1], [0, 1, 0.92, 1], [0, 0.52, 0.74, 0.52], [0, 0, 0.92, 0]],
+      R: [
+        [0, 0, 0, 1],
+        [0, 1, 0.74, 1],
+        [0.74, 1, 0.94, 0.82],
+        [0.94, 0.82, 0.94, 0.62],
+        [0.94, 0.62, 0.74, 0.48],
+        [0.74, 0.48, 0, 0.48],
+        [0.48, 0.48, 0.94, 0],
+      ],
+      L: [[0, 1, 0, 0], [0, 0, 0.9, 0]],
+      N: [[0, 0, 0, 1], [0, 1, 1, 0], [1, 0, 1, 1]],
+      F: [[0, 0, 0, 1], [0, 1, 0.94, 1], [0, 0.52, 0.74, 0.52]],
+    };
+
+    // Build a centered line of 3D raised text meshes (all tagged exportToSTL = true)
+    function createRaisedTextLine(text, charW, charH, spacing, strokeThick, reliefDepth, material) {
+      const group = new THREE.Group();
+      const chars = text.toUpperCase().split('');
+      const totalW = chars.length * charW + Math.max(0, chars.length - 1) * spacing;
+      const startX = -totalW / 2;
+
+      chars.forEach((ch, idx) => {
+        const segs = VECTOR_FONT[ch];
+        if (!segs) return;
+        const ox = startX + idx * (charW + spacing);
+        const oy = -charH / 2;
+
+        segs.forEach(([x1, y1, x2, y2]) => {
+          const ax = ox + x1 * charW;
+          const ay = oy + y1 * charH;
+          const bx = ox + x2 * charW;
+          const by = oy + y2 * charH;
+          const dx = bx - ax;
+          const dy = by - ay;
+          const len = Math.hypot(dx, dy);
+          if (len < 1e-4) return;
+
+          const bar = new THREE.Mesh(
+            new THREE.BoxGeometry(len + strokeThick * 0.75, strokeThick, reliefDepth),
+            material
+          );
+          bar.position.set((ax + bx) / 2, (ay + by) / 2, reliefDepth / 2);
+          bar.rotation.z = Math.atan2(dy, dx);
+          bar.castShadow = true;
+          bar.receiveShadow = true;
+          bar.userData.exportToSTL = true;
+          group.add(bar);
+        });
+      });
+
+      return group;
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. Build Parametric 3D CAD Model
+    // -------------------------------------------------------------------------
+    function disposeGroup(group) {
+      while (group.children.length > 0) {
+        const child = group.children[0];
+        group.remove(child);
+        child.traverse((obj) => {
+          if (obj.geometry) obj.geometry.dispose();
+        });
+      }
+    }
+
+    function rebuildModel() {
+      disposeGroup(mountGroup);
+      disposeGroup(ghostGroup);
+
+      const meter = METER_PRESETS[state.preset] || METER_PRESETS.gx3r_boot;
+      const botR = state.baseBotDia / 2;
+      const topR = Math.max(state.baseTopDia / 2, botR + 0.5);
+      const baseH = state.baseHeight;
+      const flangeR = topR + 3.5; // Upper rim resting lip
+      const flangeTopY = baseH + 4.0;
+      const wThick = state.wallThick;
+      const clear = state.clearance;
+
+      // -----------------------------------------------------------------------
+      // A. Tapered Cup Holder Plug (Support-Free LatheGeometry)
+      // -----------------------------------------------------------------------
+      const lathePoints = [
+        new THREE.Vector2(0.0, 0.0),
+        new THREE.Vector2(botR - 1.5, 0.0),
+        new THREE.Vector2(botR, 1.5),
+        new THREE.Vector2(topR, baseH - 3.5),
+        new THREE.Vector2(flangeR, baseH),
+        new THREE.Vector2(flangeR, flangeTopY - 1.0),
+        new THREE.Vector2(flangeR - 1.0, flangeTopY),
+        new THREE.Vector2(0.0, flangeTopY),
+      ];
+      const baseGeo = new THREE.LatheGeometry(lathePoints, 72);
+      const baseMesh = new THREE.Mesh(baseGeo, printMaterial);
+      baseMesh.castShadow = true;
+      baseMesh.receiveShadow = true;
+      baseMesh.userData.exportToSTL = true;
+      mountGroup.add(baseMesh);
+
+      // -----------------------------------------------------------------------
+      // B. Anti-Rattle Friction Ribs (6 evenly spaced tapered fins)
+      // -----------------------------------------------------------------------
+      if (state.antiRattleRibs) {
+        const ribCount = 6;
+        const ribH = baseH - 12;
+        const ribWidth = 3.0;
+        const ribDepth = 4.0;
+        const midR = (botR + topR) / 2;
+        const slopeAngle = Math.atan2(topR - botR, baseH - 5.0);
+
+        for (let i = 0; i < ribCount; i++) {
+          const theta = (i / ribCount) * Math.PI * 2;
+          const ribPivot = new THREE.Group();
+          ribPivot.rotation.y = theta;
+
+          const ribMesh = createSolidBox(ribWidth, ribH, ribDepth, 0, baseH / 2 - 1.5, midR - 0.5);
+          ribMesh.rotation.x = slopeAngle;
+          ribPivot.add(ribMesh);
+          mountGroup.add(ribPivot);
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // C. Inner Pocket & Outer Cradle Dimensions
+      // -----------------------------------------------------------------------
+      const innerW = meter.w + clear;
+      const innerD = meter.d + clear;
+      const outerW = innerW + 2 * wThick;
+      const outerD = innerD + 2 * wThick;
+
+      const floorThick = 4.5;
+      const sideWallH = 40.0; // Holds bottom ~60% of GX-3R; leaves top sensors & grip clear
+      const backWallH = 48.0; // Tall rear support with alligator clip slot
+      const frontLipH = 16.5; // Low front lip keeps LCD & buttons clear while framing raised badge
+      const clipSlotW = 28.0; // Accommodates RKI factory alligator clip
+      const clipSillH = 14.0; // Lower rear sill under the clip slot
+
+      const tiltRad = THREE.MathUtils.degToRad(state.tiltAngle);
+
+      // Riser pedestal connects circular top deck solidly to tilted cradle floor
+      const riserH = state.chargeDock ? 9.5 : 14.0;
+      const riserRTop = Math.min(flangeR - 2.0, Math.max(outerW * 0.48, 30));
+      const riserRBot = flangeR - 1.5;
+      const riserGeo = new THREE.CylinderGeometry(riserRTop, riserRBot, riserH, 64);
+      const riserMesh = new THREE.Mesh(riserGeo, printMaterial);
+      riserMesh.position.set(0, flangeTopY + riserH / 2 - 1.0, 0);
+      riserMesh.castShadow = true;
+      riserMesh.receiveShadow = true;
+      riserMesh.userData.exportToSTL = true;
+      mountGroup.add(riserMesh);
+
+      // -----------------------------------------------------------------------
+      // D. Tilted Cradle Sub-Assembly (tilted back around X for driver viewing)
+      // -----------------------------------------------------------------------
+      const cradleGroup = new THREE.Group();
+      // Sit cradle solidly onto top of riser (extra vertical room for cable channel when dock enabled)
+      const cradleOriginY = state.chargeDock ? flangeTopY + riserH + 7.5 : flangeTopY + riserH - 1.5;
+      cradleGroup.position.set(0, cradleOriginY, 0);
+      cradleGroup.rotation.x = -tiltRad;
+
+      // Clamp charging socket dimensions safely inside the inner cradle pocket
+      const sockW = Math.min(state.chargeSocketW, innerW - 6.0);
+      const sockD = Math.min(state.chargeSocketD, innerD - 5.0);
+      const cableChanW = Math.max(8.5, Math.min(sockW, 12.0));
+
+      // Under-wedge & Cradle Floor (with pass-through charging socket + rear exit tunnel if enabled)
+      const wedgeH = 10.5;
+      if (state.chargeDock) {
+        const wedgeW = outerW * 0.9;
+        const wedgeD = outerD * 0.9;
+        const sideBlockW = Math.max(6.0, (wedgeW - cableChanW) / 2);
+        const sideBlockX = cableChanW / 2 + sideBlockW / 2;
+
+        // Left & Right under-wedge pillars flanking the rear-exiting cable tunnel
+        cradleGroup.add(createSolidBox(sideBlockW, wedgeH, wedgeD, -sideBlockX, -wedgeH / 2 + 0.5, 0));
+        cradleGroup.add(createSolidBox(sideBlockW, wedgeH, wedgeD, sideBlockX, -wedgeH / 2 + 0.5, 0));
+
+        // Front closure wall under the cradle so the cable channel only opens toward the rear (-Z)
+        const frontWedgeD = Math.max(4.0, wedgeD / 2 - sockD / 2);
+        cradleGroup.add(
+          createSolidBox(
+            cableChanW + 0.5,
+            wedgeH,
+            frontWedgeD,
+            0,
+            -wedgeH / 2 + 0.5,
+            wedgeD / 2 - frontWedgeD / 2
+          )
+        );
+
+        // Cradle Floor Plate built around the open charging connector socket (sockW x sockD)
+        const sideFloorW = (outerW - sockW) / 2;
+        const sideFloorX = sockW / 2 + sideFloorW / 2;
+        cradleGroup.add(createSolidBox(sideFloorW, floorThick, outerD, -sideFloorX, floorThick / 2, 0));
+        cradleGroup.add(createSolidBox(sideFloorW, floorThick, outerD, sideFloorX, floorThick / 2, 0));
+
+        const fbFloorD = (outerD - sockD) / 2;
+        const fbFloorZ = sockD / 2 + fbFloorD / 2;
+        cradleGroup.add(createSolidBox(sockW, floorThick, fbFloorD, 0, floorThick / 2, fbFloorZ));
+        cradleGroup.add(createSolidBox(sockW, floorThick, fbFloorD, 0, floorThick / 2, -fbFloorZ));
+      } else {
+        // Solid under-wedge & solid floor when charging dock is disabled
+        cradleGroup.add(createSolidBox(outerW * 0.88, wedgeH, outerD * 0.88, 0, -wedgeH / 2 + 1.0, 0));
+        cradleGroup.add(createSolidBox(outerW, floorThick, outerD, 0, floorThick / 2, 0));
+      }
+
+      // Left & Right Side Walls
+      const sideY = floorThick + sideWallH / 2;
+      const sideX = (innerW + wThick) / 2;
+      cradleGroup.add(createSolidBox(wThick, sideWallH, outerD, -sideX, sideY, 0));
+      cradleGroup.add(createSolidBox(wThick, sideWallH, outerD, sideX, sideY, 0));
+
+      // Front Retaining Lip (low profile + two corner cheek tabs for positive retention)
+      const frontZ = (innerD + wThick) / 2;
+      cradleGroup.add(createSolidBox(outerW, frontLipH, wThick, 0, floorThick + frontLipH / 2, frontZ));
+
+      const cornerTabW = 8.5;
+      const cornerTabH = sideWallH - frontLipH;
+      const cornerTabX = outerW / 2 - cornerTabW / 2;
+      cradleGroup.add(
+        createSolidBox(
+          cornerTabW,
+          cornerTabH,
+          wThick,
+          -cornerTabX,
+          floorThick + frontLipH + cornerTabH / 2,
+          frontZ
+        )
+      );
+      cradleGroup.add(
+        createSolidBox(
+          cornerTabW,
+          cornerTabH,
+          wThick,
+          cornerTabX,
+          floorThick + frontLipH + cornerTabH / 2,
+          frontZ
+        )
+      );
+
+      // -----------------------------------------------------------------------
+      // D2. Raised "TIMBERLINE FIRE" Embossed Front Badge (Easy to Paint!)
+      // -----------------------------------------------------------------------
+      if (state.showBadge) {
+        const badgeMat = state.paintPreview ? badgePaintMaterial : printMaterial;
+        const badgeFaceZ = outerD / 2;
+        const badgeCenterY = (floorThick + frontLipH) / 2 + 0.3;
+        const plaqueW = Math.min(outerW - 6.0, 62.0);
+        const plaqueH = 16.0;
+        const plaqueThick = 0.8;
+        const relief = state.badgeRelief;
+
+        // Raised backing plaque integrated into the front lip
+        cradleGroup.add(
+          createSolidBox(plaqueW, plaqueH, plaqueThick, 0, badgeCenterY, badgeFaceZ + plaqueThick / 2)
+        );
+
+        // Raised border frame rails (top & bottom) for crisp paint-pen contrast
+        const frameThick = 0.85;
+        cradleGroup.add(
+          createSolidBox(
+            plaqueW - 1.6,
+            frameThick,
+            relief * 0.75,
+            0,
+            badgeCenterY + plaqueH / 2 - 1.1,
+            badgeFaceZ + plaqueThick + (relief * 0.75) / 2,
+            badgeMat
+          )
+        );
+        cradleGroup.add(
+          createSolidBox(
+            plaqueW - 1.6,
+            frameThick,
+            relief * 0.75,
+            0,
+            badgeCenterY - plaqueH / 2 + 1.1,
+            badgeFaceZ + plaqueThick + (relief * 0.75) / 2,
+            badgeMat
+          )
+        );
+
+        // Line 1: TIMBERLINE
+        const line1CharW = Math.min(3.7, (plaqueW - 14.0) / 10);
+        const line1 = createRaisedTextLine('TIMBERLINE', line1CharW, 4.4, 1.15, 0.95, relief, badgeMat);
+        line1.position.set(0, badgeCenterY + 2.8, badgeFaceZ + plaqueThick - 0.05);
+        cradleGroup.add(line1);
+
+        // Line 2: FIRE (flanked by raised accent bars)
+        const line2 = createRaisedTextLine('FIRE', 4.6, 4.8, 1.6, 1.1, relief, badgeMat);
+        line2.position.set(0, badgeCenterY - 3.0, badgeFaceZ + plaqueThick - 0.05);
+        cradleGroup.add(line2);
+
+        const accentW = Math.max(5.0, (plaqueW - 32.0) / 2);
+        const accentX = 13.5 + accentW / 2;
+        cradleGroup.add(
+          createSolidBox(
+            accentW,
+            1.0,
+            relief,
+            -accentX,
+            badgeCenterY - 3.0,
+            badgeFaceZ + plaqueThick + relief / 2,
+            badgeMat
+          )
+        );
+        cradleGroup.add(
+          createSolidBox(
+            accentW,
+            1.0,
+            relief,
+            accentX,
+            badgeCenterY - 3.0,
+            badgeFaceZ + plaqueThick + relief / 2,
+            badgeMat
+          )
+        );
+      }
+
+      // Rear Wall (with or without Alligator Clip Slot)
+      const backZ = -(innerD + wThick) / 2;
+      if (state.clipSlot) {
+        // Lower rear sill below the slot
+        cradleGroup.add(createSolidBox(outerW, clipSillH, wThick, 0, floorThick + clipSillH / 2, backZ));
+
+        // Left & Right rear pillars flanking the 28 mm alligator-clip relief slot
+        const pillarW = Math.max(8, (outerW - clipSlotW) / 2);
+        const pillarH = backWallH - clipSillH;
+        const pillarX = outerW / 2 - pillarW / 2;
+        const pillarY = floorThick + clipSillH + pillarH / 2;
+
+        cradleGroup.add(createSolidBox(pillarW, pillarH, wThick, -pillarX, pillarY, backZ));
+        cradleGroup.add(createSolidBox(pillarW, pillarH, wThick, pillarX, pillarY, backZ));
+      } else {
+        cradleGroup.add(createSolidBox(outerW, backWallH, wThick, 0, floorThick + backWallH / 2, backZ));
+      }
+
+      mountGroup.add(cradleGroup);
+
+      // -----------------------------------------------------------------------
+      // E. Semi-Transparent Ghost RKI GX-3R Meter (Visual Fit Check Only!)
+      // -----------------------------------------------------------------------
+      const meterPivot = new THREE.Group();
+      meterPivot.position.copy(cradleGroup.position);
+      meterPivot.rotation.copy(cradleGroup.rotation);
+
+      // Main GX-3R body
+      const bodyGeo = new THREE.BoxGeometry(meter.w, meter.h, meter.d);
+      const bodyMesh = new THREE.Mesh(bodyGeo, ghostBodyMat);
+      bodyMesh.position.set(0, floorThick + meter.h / 2 + 0.4, 0);
+      bodyMesh.userData.exportToSTL = false;
+      meterPivot.add(bodyMesh);
+
+      // Front LCD Screen (sits cleanly above front retaining lip!)
+      const screenMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(meter.w * 0.64, meter.h * 0.34, 1.2),
+        ghostScreenMat
+      );
+      screenMesh.position.set(0, floorThick + meter.h * 0.56, meter.d / 2 + 0.4);
+      screenMesh.userData.exportToSTL = false;
+      meterPivot.add(screenMesh);
+
+      // Top Diffusion Sensor Grille (100% unobstructed above side walls!)
+      const sensorMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(meter.w * 0.58, 4.0, meter.d * 0.62),
+        ghostAccentMat
+      );
+      sensorMesh.position.set(0, floorThick + meter.h + 1.8, 0);
+      sensorMesh.userData.exportToSTL = false;
+      meterPivot.add(sensorMesh);
+
+      // Rear Alligator Clip (passes cleanly through the 28 mm rear slot!)
+      const clipMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(18.0, 36.0, 12.0),
+        ghostClipMat
+      );
+      clipMesh.position.set(0, floorThick + meter.h * 0.54, -(meter.d / 2 + 6.0));
+      clipMesh.userData.exportToSTL = false;
+      meterPivot.add(clipMesh);
+
+      // Ghost Drop-In Charging Plug & Rear-Exiting Power Cable (Visual Fit Check)
+      if (state.chargeDock) {
+        const plugHead = new THREE.Mesh(
+          new THREE.BoxGeometry(sockW - 1.2, floorThick + 3.0, sockD - 1.2),
+          ghostCableMat
+        );
+        plugHead.position.set(0, floorThick / 2 - 1.0, 0);
+        plugHead.userData.exportToSTL = false;
+        meterPivot.add(plugHead);
+
+        const cordOut = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.6, 2.6, outerD * 0.85 + 24.0, 16),
+          ghostCableMat
+        );
+        cordOut.rotation.x = Math.PI / 2;
+        cordOut.position.set(0, -4.5, -(outerD * 0.42 + 12.0));
+        cordOut.userData.exportToSTL = false;
+        meterPivot.add(cordOut);
+      }
+
+      ghostGroup.add(meterPivot);
+      ghostGroup.visible = state.showMeter;
+
+      // Update world matrices & live print statistics
+      mountGroup.updateMatrixWorld(true);
+      updatePrintStats();
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. Watertight Binary STL Generator (Y-Up Three.js -> Z-Up Slicer Build Plate)
+    // -------------------------------------------------------------------------
+    function collectExportTriangles(rootGroup) {
+      rootGroup.updateMatrixWorld(true);
+      const triangles = [];
+      const vA = new THREE.Vector3();
+      const vB = new THREE.Vector3();
+      const vC = new THREE.Vector3();
+      const ab = new THREE.Vector3();
+      const ac = new THREE.Vector3();
+      const normal = new THREE.Vector3();
+
+      // Transform from Three.js Y-up to 3D printer Z-up: (x, y, z) -> (x, -z, y)
+      const toZUp = (v) => new THREE.Vector3(v.x, -v.z, v.y);
+
+      rootGroup.traverse((obj) => {
+        if (!obj.isMesh || !obj.userData.exportToSTL) return;
+        const geo = obj.geometry;
+        const pos = geo.attributes.position;
+        if (!pos) return;
+
+        const matrix = obj.matrixWorld;
+        const index = geo.index;
+
+        const pushTri = (i0, i1, i2) => {
+          vA.fromBufferAttribute(pos, i0).applyMatrix4(matrix);
+          vB.fromBufferAttribute(pos, i1).applyMatrix4(matrix);
+          vC.fromBufferAttribute(pos, i2).applyMatrix4(matrix);
+
+          const pA = toZUp(vA);
+          const pB = toZUp(vB);
+          const pC = toZUp(vC);
+
+          ab.subVectors(pB, pA);
+          ac.subVectors(pC, pA);
+          normal.crossVectors(ab, ac);
+          const len = normal.length();
+          if (len < 1e-8) return; // Skip degenerate zero-area triangles
+          normal.divideScalar(len);
+
+          triangles.push({ n: normal.clone(), a: pA, b: pB, c: pC });
+        };
+
+        if (index) {
+          for (let i = 0; i < index.count; i += 3) {
+            pushTri(index.getX(i), index.getX(i + 1), index.getX(i + 2));
+          }
+        } else {
+          for (let i = 0; i < pos.count; i += 3) {
+            pushTri(i, i + 1, i + 2);
+          }
+        }
+      });
+
+      return triangles;
+    }
+
+    function generateBinarySTL(rootGroup) {
+      const tris = collectExportTriangles(rootGroup);
+      const bufferLength = 84 + tris.length * 50;
+      const arrayBuffer = new ArrayBuffer(bufferLength);
+      const view = new DataView(arrayBuffer);
+
+      // 80-byte ASCII header
+      const header = 'Timberline Fire - RKI GX-3R Cup Holder Mount (mm) - Z-Up Binary STL';
+      for (let i = 0; i < 80; i++) {
+        view.setUint8(i, i < header.length ? header.charCodeAt(i) : 32);
+      }
+
+      // Triangle count (uint32 LE)
+      view.setUint32(80, tris.length, true);
+
+      let offset = 84;
+      for (let i = 0; i < tris.length; i++) {
+        const t = tris[i];
+        view.setFloat32(offset, t.n.x, true); offset += 4;
+        view.setFloat32(offset, t.n.y, true); offset += 4;
+        view.setFloat32(offset, t.n.z, true); offset += 4;
+
+        view.setFloat32(offset, t.a.x, true); offset += 4;
+        view.setFloat32(offset, t.a.y, true); offset += 4;
+        view.setFloat32(offset, t.a.z, true); offset += 4;
+
+        view.setFloat32(offset, t.b.x, true); offset += 4;
+        view.setFloat32(offset, t.b.y, true); offset += 4;
+        view.setFloat32(offset, t.b.z, true); offset += 4;
+
+        view.setFloat32(offset, t.c.x, true); offset += 4;
+        view.setFloat32(offset, t.c.y, true); offset += 4;
+        view.setFloat32(offset, t.c.z, true); offset += 4;
+
+        view.setUint16(offset, 0, true); offset += 2; // Attribute byte count
+      }
+
+      return { blob: new Blob([arrayBuffer], { type: 'application/octet-stream' }), count: tris.length };
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. Parametric OpenSCAD (.scad) Exporter
+    // -------------------------------------------------------------------------
+    function generateOpenScadSource() {
+      const m = METER_PRESETS[state.preset] || METER_PRESETS.gx3r_boot;
+      return `// Timberline Fire - RKI GX-3R Automotive Cup Holder Mount
+// Units: millimeters (mm) | Print flat on base (Z = 0) | Support-free
+$fn = 72;
+
+// --- Meter Dimensions (${m.name}) ---
+meter_w = ${m.w.toFixed(1)};
+meter_h = ${m.h.toFixed(1)};
+meter_d = ${m.d.toFixed(1)};
+clearance = ${state.clearance.toFixed(1)};
+wall = ${state.wallThick.toFixed(1)};
+
+// --- Cup Holder Base ---
+base_bot_dia = ${state.baseBotDia.toFixed(1)};
+base_top_dia = ${state.baseTopDia.toFixed(1)};
+base_h = ${state.baseHeight.toFixed(1)};
+flange_dia = base_top_dia + 7.0;
+anti_rattle_ribs = ${state.antiRattleRibs ? 'true' : 'false'};
+
+// --- Cradle Ergonomics ---
+tilt_angle = ${state.tiltAngle};
+clip_slot = ${state.clipSlot ? 'true' : 'false'};
+clip_slot_w = 28.0;
+charge_dock = ${state.chargeDock ? 'true' : 'false'};
+charge_sock_w = ${state.chargeSocketW.toFixed(1)};
+charge_sock_d = ${state.chargeSocketD.toFixed(1)};
+show_badge = ${state.showBadge ? 'true' : 'false'};
+badge_relief = ${state.badgeRelief.toFixed(1)};
+
+inner_w = meter_w + clearance;
+inner_d = meter_d + clearance;
+outer_w = inner_w + 2 * wall;
+outer_d = inner_d + 2 * wall;
+
+union() {
+  // 1. Tapered cup holder plug + top collar
+  rotate_extrude()
+    polygon([
+      [0, 0],
+      [base_bot_dia/2 - 1.5, 0],
+      [base_bot_dia/2, 1.5],
+      [base_top_dia/2, base_h - 3.5],
+      [flange_dia/2, base_h],
+      [flange_dia/2, base_h + 3.0],
+      [flange_dia/2 - 1.0, base_h + 4.0],
+      [0, base_h + 4.0]
+    ]);
+
+  // 2. Anti-rattle ribs
+  if (anti_rattle_ribs) {
+    for (a = [0 : 60 : 300]) {
+      rotate([0, 0, a])
+        translate([0, (base_bot_dia + base_top_dia)/4 - 0.5, base_h/2 - 1.5])
+          cube([3.0, 4.0, base_h - 12], center = true);
+    }
+  }
+
+  // 3. Riser pedestal
+  riser_h = charge_dock ? 9.5 : 14.0;
+  translate([0, 0, base_h + 3.0])
+    cylinder(h = riser_h, r1 = flange_dia/2 - 1.5, r2 = min(flange_dia/2 - 2.0, max(outer_w * 0.48, 30)));
+
+  // 4. Tilted GX-3R Cradle (with Charging Dock & Raised Timberline Fire Badge)
+  cradle_z = charge_dock ? base_h + 4.0 + riser_h + 7.5 : base_h + 4.0 + riser_h - 1.5;
+  translate([0, 0, cradle_z])
+    rotate([tilt_angle, 0, 0])
+      union() {
+        difference() {
+          union() {
+            // Under-wedge
+            translate([0, 0, -4.75]) cube([outer_w * 0.9, outer_d * 0.9, 10.5], center = true);
+            // Floor
+            translate([0, 0, 2.25]) cube([outer_w, outer_d, 4.5], center = true);
+            // Side walls
+            translate([-(inner_w + wall)/2, 0, 24.5]) cube([wall, outer_d, 40.0], center = true);
+            translate([ (inner_w + wall)/2, 0, 24.5]) cube([wall, outer_d, 40.0], center = true);
+            // Front retaining lip + corner tabs
+            translate([0, -(inner_d + wall)/2, 12.75]) cube([outer_w, wall, 16.5], center = true);
+            translate([-(outer_w/2 - 4.25), -(inner_d + wall)/2, 32.75]) cube([8.5, wall, 23.5], center = true);
+            translate([ (outer_w/2 - 4.25), -(inner_d + wall)/2, 32.75]) cube([8.5, wall, 23.5], center = true);
+            // Rear support wall
+            translate([0, (inner_d + wall)/2, 28.5]) cube([outer_w, wall, 48.0], center = true);
+          }
+          // Rear alligator clip slot
+          if (clip_slot) {
+            translate([0, (inner_d + wall)/2, 42.0])
+              cube([clip_slot_w, wall + 4.0, 48.0], center = true);
+          }
+          // Drop-in floor charging socket + rear cable exit channel
+          if (charge_dock) {
+            translate([0, 0, 2.25])
+              cube([charge_sock_w, charge_sock_d, 8.0], center = true);
+            translate([0, outer_d * 0.25, -4.75])
+              cube([min(charge_sock_w, 12.0), outer_d * 0.85, 11.5], center = true);
+          }
+        }
+        // Raised TIMBERLINE FIRE front embossed badge
+        if (show_badge) {
+          translate([0, -outer_d/2, 10.8])
+            rotate([90, 0, 0])
+              union() {
+                translate([0, 0, 0.4]) cube([min(outer_w - 6, 62), 16.0, 0.8], center = true);
+                translate([0, 2.8, 0.75])
+                  linear_extrude(height = badge_relief)
+                    text("TIMBERLINE", size = 4.2, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
+                translate([0, -3.0, 0.75])
+                  linear_extrude(height = badge_relief)
+                    text("FIRE", size = 4.8, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
+              }
+        }
+      }
+}
+`;
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. Live Print Stats & UI Helpers
+    // -------------------------------------------------------------------------
+    function updatePrintStats() {
+      const box = new THREE.Box3().setFromObject(mountGroup);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      // Display in Z-up slicer coordinates (X, Y=depth, Z=height)
+      document.getElementById('statBbox').textContent = `${size.x.toFixed(1)} × ${size.z.toFixed(1)} × ${size.y.toFixed(1)} mm`;
+
+      const tris = collectExportTriangles(mountGroup);
+      document.getElementById('statTris').textContent = tris.length.toLocaleString();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('statusToast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.classList.add('hidden'), 4500);
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. Wire Up Controls
+    // -------------------------------------------------------------------------
+    const bindRange = (id, key, labelId, suffix) => {
+      const input = document.getElementById(id);
+      const label = document.getElementById(labelId);
+      input.addEventListener('input', () => {
+        state[key] = parseFloat(input.value);
+        label.textContent = `${state[key].toFixed(suffix === '°' ? 0 : 1)}${suffix}`;
+        rebuildModel();
+      });
+    };
+
+    bindRange('baseBotDia', 'baseBotDia', 'valBaseBot', ' mm');
+    bindRange('baseTopDia', 'baseTopDia', 'valBaseTop', ' mm');
+    bindRange('baseHeight', 'baseHeight', 'valBaseH', ' mm');
+    bindRange('tiltAngle', 'tiltAngle', 'valTilt', '°');
+    bindRange('clearance', 'clearance', 'valClearance', ' mm');
+    bindRange('wallThick', 'wallThick', 'valWall', ' mm');
+    bindRange('chargeSocketW', 'chargeSocketW', 'valSockW', ' mm');
+    bindRange('chargeSocketD', 'chargeSocketD', 'valSockD', ' mm');
+    bindRange('badgeRelief', 'badgeRelief', 'valBadgeRelief', ' mm');
+
+    document.getElementById('meterPreset').addEventListener('change', (e) => {
+      state.preset = e.target.value;
+      rebuildModel();
+    });
+
+    document.getElementById('antiRattleRibs').addEventListener('change', (e) => {
+      state.antiRattleRibs = e.target.checked;
+      rebuildModel();
+    });
+
+    document.getElementById('clipSlot').addEventListener('change', (e) => {
+      state.clipSlot = e.target.checked;
+      rebuildModel();
+    });
+
+    document.getElementById('chargeDock').addEventListener('change', (e) => {
+      state.chargeDock = e.target.checked;
+      rebuildModel();
+    });
+
+    document.getElementById('showBadge').addEventListener('change', (e) => {
+      state.showBadge = e.target.checked;
+      rebuildModel();
+    });
+
+    document.getElementById('paintPreview').addEventListener('change', (e) => {
+      state.paintPreview = e.target.checked;
+      rebuildModel();
+    });
+
+    document.getElementById('toggleMeterBtn').addEventListener('click', (e) => {
+      state.showMeter = !state.showMeter;
+      ghostGroup.visible = state.showMeter;
+      e.currentTarget.textContent = state.showMeter ? 'Hide GX-3R Preview' : 'Show GX-3R Preview';
+    });
+
+    document.getElementById('resetCamBtn').addEventListener('click', () => {
+      camera.position.set(145, 135, 175);
+      controls.target.set(0, 62, 0);
+      controls.update();
+    });
+
+    let panelHidden = false;
+    document.getElementById('togglePanelBtn').addEventListener('click', (e) => {
+      panelHidden = !panelHidden;
+      document.getElementById('panelBody').classList.toggle('hidden', panelHidden);
+      e.currentTarget.textContent = panelHidden ? 'Show' : 'Hide';
+    });
+
+    document.getElementById('exportStlBtn').addEventListener('click', () => {
+      try {
+        const { blob, count } = generateBinarySTL(mountGroup);
+        const filename = `timberline_fire_${state.preset}_cupholder.stl`;
+        triggerDownload(blob, filename);
+        showToast(`Exported ${filename} (${count.toLocaleString()} triangles, Z-up, mm). Ready for slicing!`);
+      } catch (err) {
+        showToast(`STL export error: ${err.message}`);
+      }
+    });
+
+    document.getElementById('exportScadBtn').addEventListener('click', () => {
+      const scad = generateOpenScadSource();
+      const blob = new Blob([scad], { type: 'text/plain;charset=utf-8' });
+      const filename = `timberline_fire_${state.preset}_cupholder.scad`;
+      triggerDownload(blob, filename);
+      showToast(`Exported ${filename} parametric OpenSCAD source.`);
+    });
+
+    // Resize & Animation Loop
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    rebuildModel();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
